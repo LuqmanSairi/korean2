@@ -1,0 +1,171 @@
+// Basic quiz logic — no server required.
+let vocab = [];
+let quizItems = [];
+let current = 0;
+let score = 0;
+let total = 0;
+
+const startBtn = document.getElementById('startBtn');
+const restartBtn = document.getElementById('restartBtn');
+const playAgainBtn = document.getElementById('playAgainBtn');
+const directionEl = document.getElementById('direction');
+const qcountEl = document.getElementById('qcount');
+
+const setupEl = document.getElementById('setup');
+const quizEl = document.getElementById('quiz');
+const resultEl = document.getElementById('result');
+
+const currentEl = document.getElementById('current');
+const totalEl = document.getElementById('total');
+const questionArea = document.getElementById('questionArea');
+const choicesEl = document.getElementById('choices');
+const nextBtn = document.getElementById('nextBtn');
+const feedbackEl = document.getElementById('feedback');
+const scoreText = document.getElementById('scoreText');
+const highScoreText = document.getElementById('highScoreText');
+
+async function loadVocab(){
+  try {
+    const r = await fetch('vocab.json');
+    vocab = await r.json();
+  } catch(e){
+    console.error('Failed to load vocab.json', e);
+    vocab = [];
+  }
+}
+
+function shuffle(a){
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function buildQuizItems(count, direction){
+  const pool = vocab.slice();
+  shuffle(pool);
+  const items = pool.slice(0, Math.min(count, pool.length)).map(entry => {
+    return {k: entry.korean, e: entry.english};
+  });
+  // for each produce multiple choices
+  return items.map(item => {
+    const correct = direction === 'eng-to-kor' ? item.k : item.e;
+    const question = direction === 'eng-to-kor' ? item.e : item.k;
+    // build distractors
+    const distractors = [];
+    const others = vocab.filter(v => (direction==='eng-to-kor'? v.korean : v.english) !== correct);
+    shuffle(others);
+    for(let i=0;i<3 && i<others.length;i++){
+      distractors.push(direction==='eng-to-kor'? others[i].korean : others[i].english);
+    }
+    const choices = shuffle([correct, ...distractors]);
+    return {question, correct, choices, entry:item};
+  });
+}
+
+function showQuestion(){
+  nextBtn.disabled = true;
+  feedbackEl.textContent = '';
+  const item = quizItems[current];
+  currentEl.textContent = current+1;
+  questionArea.textContent = item.question;
+  choicesEl.innerHTML = '';
+  item.choices.forEach(choice => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = choice;
+    btn.onclick = () => selectChoice(btn, choice, item);
+    choicesEl.appendChild(btn);
+  });
+}
+
+function selectChoice(btn, choice, item){
+  // disable all choices
+  Array.from(choicesEl.children).forEach(c => c.disabled = true);
+  // mark selection
+  if(choice === item.correct){
+    btn.classList.add('correct');
+    score++;
+    feedbackEl.textContent = 'Correct!';
+  } else {
+    btn.classList.add('wrong');
+    feedbackEl.textContent = `Wrong — correct answer: ${item.correct}`;
+    // highlight correct
+    Array.from(choicesEl.children).forEach(c => {
+      if(c.textContent === item.correct) c.classList.add('correct');
+    });
+  }
+  nextBtn.disabled = false;
+  saveProgressToLocal();
+  // speak the correct answer (optional)
+  try {
+    if(window.speechSynthesis){
+      const msg = new SpeechSynthesisUtterance(item.correct);
+      // prefer Korean voice when Korean text
+      msg.lang = /[ㄱ-ㅎ|ㅏ-ㅣ|가-힣]/.test(item.correct) ? 'ko-KR' : 'en-US';
+      window.speechSynthesis.speak(msg);
+    }
+  } catch(e){}
+}
+
+nextBtn.addEventListener('click', () => {
+  current++;
+  if(current >= total){
+    finishQuiz();
+  } else {
+    showQuestion();
+  }
+});
+
+restartBtn.addEventListener('click', () => {
+  setupEl.classList.remove('hidden');
+  quizEl.classList.add('hidden');
+  resultEl.classList.add('hidden');
+});
+
+playAgainBtn.addEventListener('click', () => {
+  setupEl.classList.remove('hidden');
+  quizEl.classList.add('hidden');
+  resultEl.classList.add('hidden');
+});
+
+function finishQuiz(){
+  quizEl.classList.add('hidden');
+  resultEl.classList.remove('hidden');
+  scoreText.textContent = `You scored ${score} / ${total}.`;
+  const key = 'korquiz_highscore';
+  const prev = Number(localStorage.getItem(key) || 0);
+  if(score > prev){
+    localStorage.setItem(key, score);
+    highScoreText.textContent = `New high score! Previous: ${prev}`;
+  } else {
+    highScoreText.textContent = `High score: ${prev}`;
+  }
+}
+
+function saveProgressToLocal(){
+  const key = 'korquiz_last';
+  const state = {score, current, total, quizItemsCount: quizItems.length};
+  localStorage.setItem(key, JSON.stringify(state));
+}
+
+startBtn.addEventListener('click', async () => {
+  const dir = directionEl.value;
+  const qcount = Math.max(1, Number(qcountEl.value) || 10);
+  await loadVocab();
+  if(!vocab.length){
+    alert('No vocab found. Add words to vocab.json.');
+    return;
+  }
+  quizItems = buildQuizItems(qcount, dir);
+  total = quizItems.length;
+  current = 0;
+  score = 0;
+
+  totalEl.textContent = total;
+  setupEl.classList.add('hidden');
+  quizEl.classList.remove('hidden');
+  resultEl.classList.add('hidden');
+  showQuestion();
+});

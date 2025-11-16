@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Korean Vocab Quiz</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="container">
+    <h1>Korean Vocab Quiz</h1>
+
+    <div id="setup" class="card">
+      <label>
+        Quiz direction:
+        <select id="direction">
+          <option value="eng-to-kor">English → Korean</option>
+          <option value="kor-to-eng">Korean → English</option>
+        </select>
+      </label>
+      <label>
+        Questions:
+        <input id="qcount" type="number" min="1" max="100" value="10" />
+      </label>
+      <button id="startBtn">Start Quiz</button>
+      <div class="hint">Tip: Add more words in <code>vocab.json</code>.</div>
+    </div>
+
+    <div id="quiz" class="card hidden">
+      <div id="progress">Question <span id="current">1</span>/<span id="total">10</span></div>
+      <div id="questionArea" class="question"></div>
+      <div id="choices" class="choices"></div>
+      <div class="controls">
+        <button id="nextBtn" disabled>Next</button>
+        <button id="restartBtn">Restart</button>
+      </div>
+      <div id="feedback" class="feedback"></div>
+    </div>
+
+    <div id="result" class="card hidden">
+      <h2>Result</h2>
+      <p id="scoreText"></p>
+      <p id="highScoreText"></p>
+      <button id="playAgainBtn">Play Again</button>
+    </div>
+
+    <footer class="footer">Built with 💙 — offline & free</footer>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

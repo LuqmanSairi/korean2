@@ -1,0 +1,12 @@
+[
+  {"korean":"안녕하세요","english":"Hello"},
+  {"korean":"감사합니다","english":"Thank you"},
+  {"korean":"사랑","english":"Love"},
+  {"korean":"학교","english":"School"},
+  {"korean":"음식","english":"Food"},
+  {"korean":"물","english":"Water"},
+  {"korean":"친구","english":"Friend"},
+  {"korean":"집","english":"House"},
+  {"korean":"책","english":"Book"},
+  {"korean":"가다","english":"To go"}
+]
